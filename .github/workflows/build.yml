@@ -26,3 +26,7 @@ jobs:
 
       - name: Run unit, integration and acceptance tests
         run: dotnet test CloudForge.slnx --configuration Release --no-build
+
+      - name: Build and test the API container
+        shell: pwsh
+        run: ./tests/Test-Container.ps1

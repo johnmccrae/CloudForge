@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CloudForge.Api/CloudForge.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CloudForge.AcceptanceTests/CloudForge.AcceptanceTests.csproj" />
+    <Project Path="tests/CloudForge.IntegrationTests/CloudForge.IntegrationTests.csproj" />
+    <Project Path="tests/CloudForge.UnitTests/CloudForge.UnitTests.csproj" />
+  </Folder>
+</Solution>

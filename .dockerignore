@@ -1,0 +1,9 @@
+# somthing something coment
+.git
+.vs
+**/bin
+**/obj
+**/TestResultss
+docs
+labs
+tests

@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: forge-web
+  namespace: development
+  labels:
+    app: forge-web
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: forge-web
+
+  template:
+    metadata:
+      labels:
+        app: forge-web
+
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28
+          ports:
+            - containerPort: 80

@@ -1,244 +1,181 @@
-# Kubernetes and Cloud Platform Engineering — Training Roadmap
+# CloudForge — Platform Engineering Project and Training Roadmap
 
 **Planning baseline:** December 10, 2026  
-**Target:** March 2027 integrated portfolio project (aspirational; scope expanded December 17)
-**Updated:** December 17, 2026
+**Updated:** December 24, 2026  
+**Target:** March 2027 integrated portfolio demonstration (aspirational)  
+**Repository:** `C:\localrepo\CloudForge`  
+**Current release:** v0.1 — end-to-end delivery; CF-007 merged, CF-008 next
 
-## Purpose and handoff to a dedicated training conversation
+## 1. Purpose and learning strategy
 
-This document consolidates the Kubernetes training discussions from the job search. Use it as the starting context for a separate technical training conversation. Keep job applications and CV work in the job-hunting conversation.
+CloudForge is a working, production-inspired infrastructure inventory, health monitoring and lifecycle governance platform. Kubernetes is a technology we learn by building and operating CloudForge, not a prerequisite curriculum that must be completed before building it.
 
-John is an experienced software and infrastructure engineer with production Azure, Terraform, Bicep, PowerShell, Bash, Ruby, Chef, GitHub Actions and Buildkite experience. He has built and operated self-service cloud infrastructure supporting multiple engineering teams and hundreds of contributors, including mandatory FIPS testing. Kubernetes is a developing skill, not yet production-scale operational experience. The goal is to close that gap through practical engineering work, not simply memorize interview answers.
+John brings production Azure, Terraform, Bicep, PowerShell, Bash, Ruby, Chef, GitHub Actions and Buildkite experience, including self-service infrastructure and mandatory FIPS testing for multiple teams and hundreds of contributors. Kubernetes is a developing skill; local lab evidence must not be represented as production-scale operational experience. The project supports career development in platform engineering, cloud infrastructure, GitOps, reliability and distributed systems. Keep job applications and CV work in the separate job-search conversation.
 
-## Why this matters
+### Project-first, thin-slice delivery
 
-Recent job descriptions have repeatedly highlighted Kubernetes operations, advanced Terraform, GitOps, observability and progressive delivery. OpenAI delivery engineering, Airbnb cloud infrastructure, Docker platform engineering and Eclypsium DevOps are useful examples of the capabilities employers seek. Distinguish credible stretch jobs from positions requiring immediate ownership of technologies not yet mastered.
+Build the smallest useful end-to-end capability first. Introduce technologies when the project needs them, explore unfamiliar concepts in context, and return to the implementation after a focused investigation. The engineering cycle is **Define → Build → Explore → Verify → Document → Ship → Iterate**.
 
-## Current starting point
+- Define a ticket with requirements, scope and observable acceptance criteria. Prefer independent implementation and review over supplying finished code unless requested.
+- Use deliberate failures to understand behavior; verify recovery, not merely successful commands.
+- Keep PowerShell-compatible commands and concise notes in OneNote; store reusable code, manifests and documentation in Git.
+- Apply a 30-minute troubleshooting budget to disposable infrastructure: identify for 0–10 minutes, attempt targeted repair for 10–20, assess replacement for 20–30. Rebuild rather than continue indefinitely unless data preservation, production risk or a specific learning objective justifies further work.
+- Avoid speculative fixes, repeated validation without new evidence and unrelated infrastructure work. Separate workstation instability from Kubernetes failures.
+- Aim for up to 25 hours of technical work per week and approximately one hour of job searching per weekday, adjusted for interviews and other commitments. Progress is based on demonstrated mastery, not calendar deadlines.
 
-- Windows 11 Enterprise workstation, Hyper-V and Minikube v1.39.0; Kubernetes v1.37.0.
-- Previously established a working single-node cluster with system pods running, deployed sample applications, inspected labels and tested service access through a proxy.
-- Studied nodes, pods, containers, sidecars, ReplicaSets, Deployments, Services, control plane, profiles and contexts.
-- Minikube profiles manage local cluster infrastructure; kubeconfig contexts select a cluster, user and optional namespace for kubectl. A context is not a Deployment. Minikube creates or updates kubeconfig entries as it provisions clusters.
-- Technitium DNS previously conflicted with local virtualization/container networking; it was moved to 192.168.50.223. Check current settings before changing networking again.
-- Recent workstation instability following a RAM upgrade is a separate troubleshooting issue. Verify stability before long-running labs; do not assume hardware faults are Kubernetes faults.
+## 2. Current implementation and evidence
 
-## Training cadence
+| Ticket | Capability | Status / evidence |
+|---|---|---|
+| CF-001 | Minimal C#/.NET API | Complete; discovery, health and version endpoints |
+| CF-002 | Unit, integration and acceptance tests | Complete; xUnit and Reqnroll |
+| CF-003 | GitHub Actions CI | Complete; restore, build and test |
+| CF-003.1 | .NET 11 migration | Complete; merged and runtime verified |
+| CF-004 | Secure containerization | Complete; multi-stage image, UID/GID 10001, root-owned application files, directory mode 750 and DLL mode 640 |
+| CF-005 | GHCR publication | Functional; PR validation, main publication, SHA and latest tags, digest logging; downloaded image passed 21/21 smoke checks |
+| CF-006 | Kubernetes deployment | Complete; merged; two replicas, ClusterIP, EndpointSlice, internal DNS/HTTP, sampled runtime identity and permissions, commit-specific tag and successful rolling update |
+| CF-007 | Ingress and DNS | Complete; merged; all three endpoints verified using cloudforge.lab.test on HTTP port 80 without port-forwarding |
+| CF-008 | Automated Kubernetes delivery | Next; deployment mechanism awaiting agreement; Argo CD proposed |
+| CF-009 | End-to-end delivery and rollback | Planned; demonstrate a new application version and recovery through the selected delivery mechanism |
 
-Prioritize Kubernetes daily while maintaining sufficient job-search activity for unemployment requirements. A suggested intensive schedule is approximately one hour of job searching per weekday and up to 25 hours of technical training per week, adjusted for interviews and other commitments. A smaller sustainable daily minimum is 60 minutes of structured study, 60 minutes of hands-on work and 15 minutes of documentation. These are planning targets, not rigid obligations.
+### Current architecture
 
-Use a practical learning cycle: explain the concept, build it, inspect it, deliberately break it, diagnose it, repair it, and document what happened. Keep commands and notes in OneNote and reusable manifests/code in Git.
+```text
+GitHub PR → compile/test → container build → smoke checks
+    → merge/main validation → GHCR publication
+    → manual declarative Kubernetes deployment (current)
 
-## December 2026 — Kubernetes fundamentals
-
-### Week 1: Local cluster architecture and workloads
-
-- Hyper-V, Minikube, kubeconfig and kubectl; create multiple profiles and switch contexts.
-- Control plane: API server, etcd, scheduler and controllers; worker nodes, kubelet and container runtime.
-- Declarative desired state, reconciliation, labels and selectors.
-- Pods, Deployments, ReplicaSets, Services, sidecars, namespaces.
-- Deploy, scale, expose, update and roll back a sample application.
-- Inspect logs, events, resource status and service endpoints.
-
-Example PowerShell-compatible practice commands (use disposable lab profiles):
-
-```powershell
-minikube start -p lab-a --driver=hyperv
-minikube start -p lab-b --driver=hyperv
-minikube profile list
-kubectl config get-contexts
-kubectl config use-context lab-a
-kubectl config current-context
-kubectl get nodes -o wide
-kubectl get pods -A
-kubectl create deployment demo --image=nginx
-kubectl expose deployment demo --port=80 --type=ClusterIP
-kubectl scale deployment demo --replicas=3
-kubectl get deployments,replicasets,pods,services
-kubectl describe deployment demo
-kubectl logs deployment/demo
-kubectl port-forward service/demo 8080:80
-# In a separate terminal: curl.exe http://localhost:8080
-# Stop port-forward before continuing.
-kubectl config use-context lab-b
-kubectl get deployments
-# Repair/update kubeconfig context for an existing profile if necessary:
-minikube update-context -p lab-a
+Grendel → DNS lookup (Technitium) → lab-dev:80
+    → NGINX Ingress → cloudforge-api-svc → CloudForge API Pods
 ```
 
-### Week 2: Networking, configuration, storage and security
+The API currently returns CloudForge identity and endpoint discovery at `/`, healthy status at `/health`, and application version `0.1.0` at `/version`. The application version is not yet evidence that the v0.1 platform release is complete.
 
-- ClusterIP, NodePort, LoadBalancer, DNS, service discovery, Ingress and network policies.
-- ConfigMaps, Secrets, environment variables and mounted configuration; avoid committing secrets.
-- PersistentVolumes, PersistentVolumeClaims, StorageClasses and StatefulSets.
-- Service accounts, RBAC, least privilege and namespace isolation.
-- Readiness, liveness and startup probes; CPU/memory requests and limits.
-- Helm charts, values, releases, upgrades and rollbacks; introductory Kustomize.
+### Lab baseline (verified December 24)
 
-### Weeks 3–4: Delivery and operational foundations
+- Windows 11 Enterprise, Hyper-V, Minikube v1.39.0, Kubernetes v1.37.0, containerd 2.3.4.
+- `lab-dev`: healthy single-node cluster at `172.22.100.10`; dedicated internal `CloudForge-Lab` network `172.22.100.0/24`, host gateway `172.22.100.1`, Windows NAT, Technitium DHCP/DNS. Technitium also serves the LAN at `192.168.50.223`.
+- Namespace `development`; Deployment `cloudforge-api`, two replicas, Service `cloudforge-api-svc` port 80 → container port 8080. Ingress `cloudforge-api-ingress`, class `nginx`, host `cloudforge.lab.test`, prefix `/`, no rewrite. Node port 80 verified; controller also exposed via NodePort 32126 (observed, not a permanent contract).
+- Technitium existing `lab.test` zone; static A record `cloudforge` → `172.22.100.10`, TTL 300. DNS configuration is external to Kubernetes; verify documentation is committed.
+- Published image `ghcr.io/johnmccrae/cloudforge-api:sha-25c90cec97560f070ec92685233128cc1aeead8feb0b0334c11bcaacb3f9dea6` deployed successfully. SHA tags are a convention, not immutable digests.
+- Existing experimental workloads: forge-web, forge-blue, forge-green and reap-test. Keep them outside application reconciliation.
+- Separate `minikube` profile has unresolved worker numbering, memory, switch and stale VM/disk issues. Do not repair it as a prerequisite to v0.1. Registry connectivity warning in lab-dev did not prevent successful GHCR pulls. Workstation RAM instability remains a separate concern.
 
-- Build a container image, publish it to a registry, and deploy through GitHub Actions.
-- Practice rolling updates, scaling, failure diagnosis and rollback.
-- Introduce Terraform-managed infrastructure and AKS if fundamentals are ready.
-- Introduce Prometheus/Grafana, metrics, logs, alerts and basic SLIs/SLOs.
-- Review and document; carry unfinished topics into January rather than rushing.
+### Demonstrated lessons and open follow-ups
 
-**Exit criteria:** Independently explain Kubernetes architecture and deploy, expose, scale, update, troubleshoot and recover a small application using declarative manifests.
+An incorrect image tag (missing `sha-`) caused ImagePullBackOff and exceeded the rollout progress deadline. With two desired replicas and default rolling-update settings, the old two ready replicas remained; correcting the tag created a new ReplicaSet and replaced both Pods. EndpointSlice membership updated to the new Pod IPs. Continuous availability was not measured during the failure. Server-side dry-run does not verify registry image existence. A local port conflict was resolved by stopping an old application instance. GHCR initially denied a pull but subsequently succeeded; cause not established.
 
-### December extension — stateful workload preparation
+CF-005 follow-ups: isolate package-write permissions from ordinary validation where practical; explicitly verify nonzero process exit code on failed smoke tests. CF-006 follow-ups: enforce Kubernetes securityContext, add probes and resource controls, choose explicit image pull policy and digest-based references. Current filesystem checks sampled a replica, not every Pod. TLS, certificate management and a maintained production ingress/Gateway API choice remain deferred. The lab is not highly available.
 
-After current fundamentals exercises, practice PVCs, StatefulSets and data persistence across Pod replacement using a disposable database. Do not interrupt the current lab sequence or mark new work complete without evidence.
+## 3. Repository organization
 
-## January 2027 — AKS, advanced Terraform and GitOps
-
-### Azure Kubernetes Service
-
-- Provision AKS, node pools, Azure networking and Azure Container Registry.
-- Explore Entra ID, workload identity, Key Vault integration and least privilege.
-- Deploy applications with Helm; practice storage, ingress, resource controls, scaling and upgrades.
-- Understand Azure Monitor integration and operational costs.
-
-### Terraform depth (explicitly added during the Eclypsium assessment)
-
-- Reusable modules, inputs, outputs, provider configuration and version constraints.
-- Remote state, locking, secure state access and recovery.
-- Environment separation (development/staging/production), separate state and promotion workflows.
-- Plan/apply review, drift detection, imports and safe refactoring with moved blocks.
-- Dependencies, lifecycle settings, replacement behavior and safe destruction.
-- Build and test reusable AKS modules; document design decisions and failure recovery.
-- Compare Terraform with existing Bicep knowledge without replacing the Terraform learning objective.
-
-### GitOps and Argo CD
-
-- Separate CI (build, test, scan, publish) from CD (reconcile desired deployment state).
-- Install Argo CD in a lab; connect a Git repository and deploy a Helm-based application.
-- Study sync, health, drift, reconciliation, manual versus automated sync and rollback via Git.
-- Practice environment promotion and secure repository access.
-
-**Exit criteria:** Rebuild an AKS environment reproducibly from version-controlled Terraform and deploy an application through GitOps, with documented identity, networking and storage choices.
-
-### Application and data architecture (new workstream)
-
-- PostgreSQL: SQL CRUD, joins, aggregation, constraints, normalization, transactions, indexes, EXPLAIN, migrations, pooling and backup/restore. Model tenants, organizational hierarchies, permissions and inventory.
-- MongoDB: collections, embedded versus referenced documents, aggregation, indexes, schema evolution, replica sets and introductory sharding concepts. Store flexible device metadata and health observations.
-- Redis: background job queue, cache TTLs, retries and worker recovery. Distinguish cache from authoritative data.
-- Python/FastAPI: implement inventory endpoints, validation, authorization, database access and health-check workers. Test tenant isolation and migrations. C#/.NET is an optional later comparison, not a replacement for the existing Python workload.
-- Deploy small local stateful workloads first; evaluate resource usage, persistent storage, secrets and recovery before moving to AKS.
-
-**Additional exit criteria:** Demonstrate an API backed by PostgreSQL and MongoDB, a Redis-backed health job, cross-tenant access denial, query/index analysis and successful backup/restore. Record actual results.
-
-## February 2027 — Reliability, observability and progressive delivery
-
-- Prometheus metrics and PromQL; Grafana dashboards; logs and introductory distributed tracing/OpenTelemetry.
-- Define meaningful SLIs, SLOs and error budgets; create actionable alerts and runbooks.
-- Troubleshoot CrashLoopBackOff, pending pods, image pulls, DNS failures, failed probes, resource pressure and rollout failures.
-- Practice horizontal pod autoscaling, node scaling, disruption budgets and failure recovery.
-- Introduce Argo Rollouts: canary and blue/green strategies, health analysis, promotion and automated rollback.
-- Practice failed releases in a disposable environment; verify that rollback actually restores service.
-- Explore multiple clusters, environment/region separation, blast radius, upgrade strategies and cross-cluster deployment coordination.
-- Security: image/dependency scanning, RBAC, network policy, secrets, admission controls and auditability.
-
-**Exit criteria:** Demonstrate a monitored application, intentionally introduce a failure, detect it through telemetry, diagnose it and recover using a documented procedure. Demonstrate a progressive rollout with a failed health check and rollback.
-
-### Event-driven architecture and distributed systems (new workstream)
-
-- Kafka: topics, partitions, keys, producers, consumers, consumer groups, offsets, ordering, retention and replay.
-- Define versioned inventory, health and Reaper lifecycle events. Use a PostgreSQL transactional outbox where reliable publication is required; implement idempotent consumers, bounded retries and dead-letter handling.
-- Explore eventual consistency, duplicate delivery, backpressure, partial failures and recovery. Compare Kafka event streaming with Redis job queuing.
-- Add unit, integration, contract, end-to-end and regression tests. Measure throughput, latency, error rates, consumer lag and queue depth. Run bounded load, performance and chaos exercises in disposable environments.
-- Practice worker termination, broker interruption, database unavailability and restore; document expected behavior and actual recovery. No production-scale claims from local exercises.
-
-**Additional exit criteria:** Demonstrate an event flowing from producer to multiple consumers, safe duplicate handling, replay and recovery from a controlled failure, with metrics and a runbook.
-
-## March 2027 — Integrated portfolio project
-
-Build a small but production-inspired platform, not a claim of production-scale experience.
-
-### Proposed architecture
-
-1. Terraform provisions Azure networking, AKS, registry and supporting identity/secrets resources.
-2. GitHub Actions (and optionally a Buildkite equivalent) builds, tests, scans and publishes container images.
-3. A version-controlled deployment repository contains Helm configuration and environment-specific desired state.
-4. Argo CD reconciles deployments; Argo Rollouts controls progressive delivery.
-5. Prometheus, Grafana and optionally Azure Monitor provide dashboards and alerts.
-6. Key Vault and workload identity support secure secret access without embedding credentials in Git.
-7. Runbooks, architecture diagrams, automated tests and reproducible provisioning/teardown accompany the code.
-8. The reference workload remains the infrastructure inventory and health monitoring application in the root README: Python/FastAPI, PostgreSQL, MongoDB, Redis, Kafka, health workers and reporting.
-9. The Reaper publishes lifecycle findings and audit outcomes; approved cleanup remains separately authorized, scoped and revalidated. Event delivery is not deletion authorization.
-
-### Deliverables
-
-- Public GitHub repository, with no secrets or employer-proprietary code.
-- Terraform modules and example environment configurations.
-- Containerized sample application, Helm chart and CI/CD definitions.
-- GitOps and progressive delivery configuration.
-- Dashboard examples, SLO definitions, alerts and incident/recovery demonstrations.
-- README with architecture, prerequisites, deployment and cleanup instructions, tradeoffs and limitations.
-- Short demonstration of a successful deployment and an intentionally failed rollout with recovery.
-- Versioned relational migrations, document models, API and event contracts, tenant-isolation tests and data recovery procedures.
-- Demonstration of health jobs, event replay, duplicate handling, Reaper dry-run and approved disposable-resource cleanup.
-- Measured load and failure-test results, with documented limitations and architecture tradeoffs.
-
-## Multi-cloud extension — AKS, EKS and GKE
-
-Azure remains the primary commercial strength and first implementation. Once the Azure platform works, deploy the same application on AWS EKS and Google GKE to learn provider-specific differences. This is an extension, not a prerequisite to finishing the Azure capstone.
-
-Compare cluster provisioning, identity, networking, registries, secrets, storage, ingress, observability, scaling, upgrades and cost. Keep application and Helm configuration portable where practical; use provider-specific Terraform modules where necessary. Do not force identical abstractions across fundamentally different services.
-
-Cloud labs can incur charges even when idle. Establish budgets/alerts, use small temporary environments and verify teardown of clusters, disks, load balancers, public IPs and other billable resources. Budget alerts are not hard spending caps.
-
-## Training priorities
-
-| Topic | Priority |
+| Path | Responsibility |
 |---|---|
-| Kubernetes fundamentals and operations | Critical |
-| Advanced Terraform | High |
-| Azure / AKS | High |
-| Helm, GitOps and Argo CD | High |
-| Observability and reliability | High |
-| Progressive delivery and rollback | High |
-| PostgreSQL, SQL and data modeling | High |
-| MongoDB and Redis | High |
-| Kafka and distributed systems | High |
-| API development and multitenancy | High |
-| Load, performance and chaos testing | High |
-| AWS / EKS | Medium |
-| GCP / GKE | Medium |
+| `src/CloudForge.Api/` | Current C# API; future application components |
+| `tests/` | Unit, integration, acceptance and container smoke tests |
+| `.github/workflows/` | CI and publication; future delivery integration |
+| `deploy/kubernetes/` | Operational Deployment, Service and Ingress manifests |
+| `labs/kubernetes/` | Experimental manifests and learning exercises |
+| `helm/` | Future application packaging and environment values |
+| `gitops/` | Future reconciliation configuration and environment desired state |
+| `monitoring/` | Future metrics, dashboards and alert rules |
+| `terraform/` | Future infrastructure modules and environments |
+| `docs/training/` | Roadmap and companion learning guides |
+| `docs/` | Architecture decisions, runbooks and deployment documentation |
 
-## Progress and evidence tracking
+Retain existing directories; do not populate empty scaffolding prematurely. When Helm or GitOps becomes authoritative, avoid multiple independent definitions of the same resource. Review the root README for consistency; it was not supplied for this revision.
 
-For each lab record date, objective, commands/manifests, expected result, actual result, failure modes, troubleshooting steps, cleanup and lessons learned. Track status as not started, in progress, demonstrated independently, or needs review. Do not mark a topic complete simply because a tutorial was followed.
+## 4. Release roadmap
 
-## Instructions for the new training conversation
+The release sequence replaces the old calendar-first ordering. Dates remain flexible. Each release should produce working software, verification evidence, documented limitations and a reproducible path from Git. The following release boundaries are planning proposals, not fixed commitments.
 
-Use this roadmap as context. Start by confirming the current Minikube environment and where we left off. Teach incrementally, using practical examples and explaining how each component relates to the others. I learn best by actually building and troubleshooting things. Give PowerShell-compatible commands for my Windows workstation, explain what they do, and distinguish local lab behavior from managed cloud or production behavior. Keep a running record of progress and update the roadmap as needed. Do not assume I have production Kubernetes experience. Preserve my existing Azure, Terraform, CI/CD and software engineering experience as the foundation for learning.
+### v0.1 — End-to-end application delivery (in progress)
 
-## Scope note
+Complete CF-008 and CF-009. CI validates and publishes the exact tested image; CD updates the running application without manual image edits or kubectl apply. Argo CD is the proposed pull-based mechanism, avoiding inbound access to the private lab; a dedicated self-hosted runner is the alternative. Select the mechanism explicitly before implementation.
 
-This is a consolidated roadmap, not a verbatim transcript. It combines the previously discussed December–March milestones, the earlier local Kubernetes learning sequence, advanced Terraform additions and the multi-cloud portfolio idea. Detailed exercises, exit criteria and project deliverables are practical elaborations of those discussions. Dates are targets and may shift based on mastery, job interviews, workstation stability and cloud costs.
+If Argo CD is selected: install it in lab-dev, restrict its project/source/destination scope, reconcile only operational manifests, observe sync/health/drift, and design a controlled Git image-update mechanism with least-privilege credentials and protection against recursive workflow triggers. Start with plain YAML; Helm and multi-environment promotion can follow. Rollback should restore desired state in Git, not fight reconciliation. Verify the image exists before promotion; do not expose the private Kubernetes API to the internet.
 
-## December 15 update — Cloud-Forge
+**Exit criteria:** A source change passes CI, produces a published artifact, triggers automated deployment, and exposes a verifiably new version at the stable hostname. Demonstrate failure handling and rollback to a known-good artifact, with evidence and reproducible instructions. No manual deployment actions in the normal delivery path.
 
-The March capstone is named **Cloud-Forge**. Detailed local exercises are maintained in `kubernetes-fundamentals.md` alongside this roadmap. Current position: Nugget 2, Step 22 (declarative scaling and drift); Steps 19–20 demonstrated, Step 21 prediction understood but execution not explicitly confirmed.
+### v0.2 — Production-style deployment practices
 
-### Engineering standards
+Introduce readiness/liveness/startup probes, CPU/memory requests and limits, non-root securityContext, read-only root filesystem where compatible, dropped capabilities, configuration and secrets, service accounts/RBAC, namespace isolation and network policies. Learn Helm charts, values, upgrades and rollbacks; compare introductory Kustomize. Practice rolling updates, HPA, disruption budgets, Argo Rollouts canary and blue/green delivery, health analysis and controlled promotion. Add image/dependency scanning, SBOMs, admission controls and auditability. Explore TLS, certificate management, mTLS and workload identity; consider cert-manager and service mesh tradeoffs without making them mandatory.
 
-- Explicit context and namespace for mutations; explicit profile for Minikube administration.
-- Validate against the target API server, review diff, approve, apply, verify health. Diff is not a locked plan.
-- Version-controlled desired state; least privilege, controlled production writes, backups and auditability.
-- PowerShell state-changing functions support ShouldProcess, check native exit codes, avoid automatic variable names, and never falsely report success.
-- Keep `labs/` outside production GitOps reconciliation. Avoid multiple authoritative definitions of one resource.
+**Exit criteria:** Deploy a configurable, resource-bounded workload; verify probes and security controls, demonstrate a failed progressive release and recovery, and document policy and packaging decisions.
 
-### Cloud-Forge Reaper
+### v0.3 — Observability and reliability
 
-Add a lifecycle-governance component inspired by the Chef Reaper: discover resources, evaluate ownership/lifecycle labels and expiry annotations, report policy violations, and eventually remediate approved stale resources. Start with a Python or PowerShell inventory tool, then a scoped Kubernetes CronJob with least-privilege RBAC. Implement dry-run, explicit exclusions, audit logs, notifications and approval safeguards before deletion. Add metrics and inactivity evaluation (age alone does not establish inactivity); consider a controller and Azure inventory extension later. Test only on disposable resources initially. This is a planned component, not an implemented capability.
+Instrument CloudForge with meaningful metrics, Prometheus/PromQL, Grafana, centralized logs and introductory OpenTelemetry tracing. Define SLIs, SLOs and error budgets; create actionable alerts and runbooks. Diagnose image pulls, pending Pods, CrashLoopBackOff, DNS, failed probes, resource pressure and rollout failures. Establish baseline latency, throughput and error measurements for later distributed workloads.
 
-### Learning independence
+**Exit criteria:** Detect a controlled application failure using telemetry, diagnose it, restore service and document actual recovery and measurement limitations.
 
-December: guided fundamentals. January: instructor/mentor. February: mentor/reviewer. March: independently design and implement Cloud-Forge, using assistance for architectural review, troubleshooting and tradeoffs rather than command-by-command instruction. Advance based on demonstrated mastery, not dates alone.
+### v0.4 — PostgreSQL and persistent storage
 
-Local repository: `C:\localrepo\CloudForge`. Proposed documentation location: `docs/training/`. The original roadmap above is retained; this update supplements it.
+Build an inventory API backed by PostgreSQL. Learn SQL CRUD, joins, aggregation, normalization, constraints, transactions, indexes, EXPLAIN, migrations, pooling and backup/restore. Model tenants, organizational hierarchies, permissions and inventory. Introduce PVs, PVCs, StorageClasses, StatefulSets, mounted configuration and secrets; verify persistence across Pod replacement. Start with disposable local data and measure resource use before cloud deployment.
 
-## December 17 update — scope and sequencing
+**Exit criteria:** Versioned migrations, tested inventory CRUD and tenant isolation, query/index analysis, persistent data after replacement and a demonstrated backup/restore.
 
-The database and event-driven workstreams address recurring job requirements while preserving the original Kubernetes-first learning sequence and six project phases in the README. The current fundamentals checkpoint remains as last recorded in the companion guide; verify actual progress before resuming. New workstreams are planned, not completed. March remains a target, not a deadline: prioritize a working local integrated workload and demonstrated mastery over completing every cloud or advanced extension. Add companion lab guides for PostgreSQL, MongoDB, Redis, Kafka and distributed systems as each topic is reached. Keep the original fundamentals guide unchanged until actual progress warrants an update.
+### v0.5 — MongoDB, Redis, Kafka and distributed systems
+
+Use MongoDB for flexible device metadata and health observations; study embedded versus referenced documents, aggregation, indexes, schema evolution, replica sets and introductory sharding. Use Redis for health-job queues and caching, TTLs, retries and worker recovery; distinguish cache from authoritative data. Kafka: topics, partitions, keys, producers, consumers, groups, offsets, ordering, retention and replay. Define versioned inventory, health and Reaper lifecycle events. Use a PostgreSQL transactional outbox where reliable publication is required, idempotent consumers, bounded retries and dead-letter handling. Explore eventual consistency, duplicate delivery, backpressure and partial failures; compare streaming and job queues.
+
+Current API implementation is C#/.NET. Preserve Python/FastAPI as a learning objective through a small service or worker, including validation, authorization and database access; its exact role is not yet selected. Add unit, integration, contract, end-to-end and regression tests. Measure consumer lag, queue depth, latency, throughput and errors; run bounded load and failure exercises with worker termination, broker interruption and database unavailability.
+
+**Exit criteria:** Demonstrate PostgreSQL/MongoDB-backed functionality, a Redis health job, cross-tenant denial, event delivery to multiple consumers, duplicate handling, replay and controlled recovery with metrics and runbooks. Verify data recovery.
+
+### v0.6 — Kubernetes Reaper and lifecycle governance
+
+Build the Reaper described in section 5. Start with inventory and dry-run, then a scoped CronJob and separately authorized cleanup. Integrate lifecycle events, metrics and audit reporting with the platform.
+
+**Exit criteria:** Demonstrate policy findings, protected-resource exclusions, dry-run and approved disposable-resource cleanup; prove race-safe deletion, RBAC denial and auditable outcomes.
+
+### v0.7 — Multi-node Kubernetes and availability
+
+Revisit multi-node provisioning when needed. Study scheduling, affinity/anti-affinity, topology spread, node failure, scaling, disruption budgets, upgrades and recovery. Explore MetalLB, external load balancing, HAProxy/Keepalived and Gateway API where appropriate. Distinguish VM/node redundancy from physical host redundancy. Compare multi-cluster and environment/region separation, blast radius and deployment coordination.
+
+**Exit criteria:** Demonstrate workload placement, controlled node failure and recovery, stable service access and documented availability limits. Do not claim host-level HA from multiple VMs on one workstation.
+
+### v0.8 — Terraform and Proxmox infrastructure provisioning
+
+Build reusable modules, inputs/outputs, provider configuration and version constraints; remote state, locking, secure access and recovery; separate environment state and promotion; plan/apply review, drift detection, imports and moved blocks; dependencies, lifecycle, replacement and safe destruction. Provision reproducible Proxmox lab infrastructure when hardware is available; explore cloud-init and cluster bootstrap. Compare Terraform with existing Bicep experience without replacing Terraform objectives.
+
+**Exit criteria:** Rebuild a disposable environment from version-controlled infrastructure, demonstrate state/drift recovery and safe teardown, and document dependencies and tradeoffs.
+
+### v0.9 — Azure AKS and cloud identity
+
+Provision Azure networking, AKS, node pools, ACR and supporting resources through reusable Terraform modules. Explore Entra ID, workload identity, Key Vault, least privilege, storage, ingress, scaling, upgrades and Azure Monitor. Deploy through Helm/GitOps and practice environment promotion. Record cost and recovery decisions. Azure remains the primary cloud implementation.
+
+**Exit criteria:** Reproducibly provision and tear down AKS, deploy CloudForge through GitOps, demonstrate secure secret access without embedded credentials, and document networking, identity, storage and costs.
+
+### v1.0 — Integrated portfolio demonstration
+
+Integrate application, data services, Reaper, infrastructure, CI/CD, progressive delivery, observability and security into a coherent production-inspired reference implementation. Prioritize a working local integrated workload over rushing every cloud extension to meet March.
+
+**Exit criteria and deliverables:** Public repository without secrets or employer-proprietary code; reusable Terraform and environment examples; containerized application and Helm charts; CI/CD (optional Buildkite equivalent), GitOps and rollout configuration; dashboards, SLOs, alerts and incident runbooks; architecture diagrams, prerequisites, deployment and cleanup instructions; versioned data models/migrations, API/event contracts and tenant isolation tests; successful and failed release demonstrations, backup/restore, health jobs, event replay, Reaper dry-run and approved cleanup; measured load/failure results and explicit limitations.
+
+### Multi-cloud extension — AWS EKS and Google GKE
+
+After Azure works, deploy the same application on EKS and GKE. Compare provisioning, identity, networking, registries, secrets, storage, ingress, observability, scaling, upgrades and cost. Keep application and Helm configuration portable where practical; use provider-specific Terraform modules rather than forcing identical abstractions. AWS and GCP are medium-priority extensions, not prerequisites for the Azure capstone. Set budgets/alerts, use small temporary environments and verify teardown of disks, load balancers, IPs and other billable resources. Budget alerts are not hard spending caps.
+
+## 5. Reaper design and safety contract
+
+**Discover by labels. Evaluate by annotations. Identify by UID. Delete with preconditions.**
+
+Inspired by the Chef Reaper, discover ownership/lifecycle metadata, evaluate expiry and protection, report policy violations and eventually remediate approved stale resources. Start with Python or PowerShell inventory; progress to a Kubernetes CronJob with scoped least-privilege RBAC. Add explicit exclusions, notifications, audit logs, metrics, approvals and inactivity evaluation (age alone does not prove inactivity). Consider a controller and Azure inventory extension later.
+
+Capture resource UID and resourceVersion during evaluation. Revalidate before mutation and use server-side DELETE preconditions for UID and resourceVersion; skip and audit conflicts. Never rely on names or labels alone for deletion. Respect ownerReferences and controller ownership; do not delete related resources merely because labels match. Missing or malformed policy metadata fails closed. Protection overrides expiry. Test replacement races, policy changes, authorization failures and exclusions using disposable resources. Event delivery is not deletion authorization. Reaper remains planned, not implemented.
+
+## 6. Engineering standards and evidence
+
+- Explicit kubectl context and namespace for mutations; explicit Minikube profile for administration. Profiles manage infrastructure; contexts select cluster/user/default namespace, not a security boundary.
+- Validate against the target API server, review diff, approve, apply and verify health. Diff is not a locked plan; dry-run does not prove runtime success.
+- Version-controlled desired state, least privilege, controlled production writes, backups and auditability. Never commit secrets. Keep labs outside application GitOps reconciliation.
+- PowerShell state-changing functions support ShouldProcess, check native exit codes, avoid automatic variable names and never falsely report success.
+- Record date, objective, commands/manifests, expected and actual results, failures, recovery, cleanup and lessons. Distinguish not started, in progress, independently demonstrated and needs review.
+- Preserve the companion `kubernetes-fundamentals.md` and add data/distributed-system guides when reached. Do not mark unverified exercises complete. Prior fundamentals include architecture, profiles/contexts, namespaces, labels/selectors, Deployment/ReplicaSet/Pod relationships, scaling, drift, Services, DNS, EndpointSlices, logs and rolling updates. Sidecars, storage, advanced security and multi-node operations remain areas for further practice.
+
+## 7. Handoff and next action
+
+Resume at CF-008. Confirm the delivery mechanism with John before installing Argo CD or configuring a runner. Use the working lab-dev cluster; do not restart the old fundamentals curriculum or repair the unrelated minikube profile unless it becomes necessary. Give requirements and acceptance criteria first, allow independent implementation, explain unfamiliar concepts on demand and review evidence together. Preserve the original learning objectives while adapting their order to the needs of CloudForge.
+
+This roadmap supersedes the December 17 calendar-first plan. It retains the original technical scope, including Python/FastAPI, Redis, advanced Terraform, AKS, EKS/GKE, progressive delivery and distributed-system testing. Release boundaries, Argo CD selection and the exact Python component are proposed rather than confirmed. March 2027 is a target, not a deadline.

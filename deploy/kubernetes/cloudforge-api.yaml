@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: cloudforge-api
+  namespace: development
+  labels:
+    app: cloudforge-api
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: cloudforge-api
+
+  template:
+    metadata:
+      labels:
+        app: cloudforge-api
+        owner: platform-engineering
+        environment: development
+        component: api
+
+    spec:
+      containers:
+        - name: cloudforge-api
+          image: ghcr.io/johnmccrae/cloudforge-api:sha-25c90cec97560f070ec92685233128cc1aeead8feb0b0334c11bcaacb3f9dea6
+          ports:
+            - containerPort: 8080

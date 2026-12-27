@@ -14,5 +14,6 @@ spec:
     namespace: development
   syncPolicy:
     automated:
+      enabled: true
       prune: false
       selfHeal: true

@@ -1,10 +1,10 @@
 # CloudForge — Platform Engineering Project and Training Roadmap
 
 **Planning baseline:** December 10, 2026  
-**Updated:** December 24, 2026  
+**Updated:** December 31, 2026  
 **Target:** March 2027 integrated portfolio demonstration (aspirational)  
 **Repository:** `C:\localrepo\CloudForge`  
-**Current release:** v0.1 — end-to-end delivery; CF-007 merged, CF-008 next
+**Current release:** v0.1 — end-to-end delivery; CF-008.4d documentation pending; CF-008.5 next
 
 ## 1. Purpose and learning strategy
 
@@ -16,7 +16,7 @@ John brings production Azure, Terraform, Bicep, PowerShell, Bash, Ruby, Chef, Gi
 
 Build the smallest useful end-to-end capability first. Introduce technologies when the project needs them, explore unfamiliar concepts in context, and return to the implementation after a focused investigation. The engineering cycle is **Define → Build → Explore → Verify → Document → Ship → Iterate**.
 
-- Define a ticket with requirements, scope and observable acceptance criteria. Prefer independent implementation and review over supplying finished code unless requested.
+- Define a ticket with requirements, scope and observable acceptance criteria. John implements independently; do not supply commands or code preemptively. Review attempts and give hints; provide complete syntax or solutions only on explicit request. Flag destructive or security risks immediately.
 - Use deliberate failures to understand behavior; verify recovery, not merely successful commands.
 - Keep PowerShell-compatible commands and concise notes in OneNote; store reusable code, manifests and documentation in Git.
 - Apply a 30-minute troubleshooting budget to disposable infrastructure: identify for 0–10 minutes, attempt targeted repair for 10–20, assess replacement for 20–30. Rebuild rather than continue indefinitely unless data preservation, production risk or a specific learning objective justifies further work.
@@ -35,31 +35,52 @@ Build the smallest useful end-to-end capability first. Introduce technologies wh
 | CF-005 | GHCR publication | Functional; PR validation, main publication, SHA and latest tags, digest logging; downloaded image passed 21/21 smoke checks |
 | CF-006 | Kubernetes deployment | Complete; merged; two replicas, ClusterIP, EndpointSlice, internal DNS/HTTP, sampled runtime identity and permissions, commit-specific tag and successful rolling update |
 | CF-007 | Ingress and DNS | Complete; merged; all three endpoints verified using cloudforge.lab.test on HTTP port 80 without port-forwarding |
-| CF-008 | Automated Kubernetes delivery | Next; deployment mechanism awaiting agreement; Argo CD proposed |
+| CF-008 | Automated Kubernetes delivery | In progress; Argo CD operational; Git-driven scaling and self-healing demonstrated; automated image promotion pending |
 | CF-009 | End-to-end delivery and rollback | Planned; demonstrate a new application version and recovery through the selected delivery mechanism |
+
+### CF-008 — GitOps implementation checkpoint
+
+| Ticket | Capability | Status / evidence |
+|---|---|---|
+| CF-008.1 | Argo CD installation | Complete; v3.6.7, Kustomize bootstrap in source repository |
+| CF-008.2a–b | Separate GitOps repository and workload manifests | Complete; SHA-1 repository created to work around observed SHA-256 ref parsing failure; destination migration merged per John |
+| CF-008.2c | Application source configuration | Complete; live Application points to GitOps main and `applications/cloudforge/base` |
+| CF-008.2d | Repository governance | Baseline configured; PR requirement, deletion/non-fast-forward protection; exact required checks and bypass configuration need verification |
+| CF-008.3 | Initial manual synchronization | Demonstrated; application reachable; clean bootstrap reproducibility remains open |
+| CF-008.4a | Automated synchronization policy | Complete; automated enabled, selfHeal true, prune false |
+| CF-008.4b | Git-driven scaling | Complete; merged replicas 2 → 3, automatic reconciliation, matching Git revision |
+| CF-008.4c | Self-healing | Complete; manual drift 3 → 4 corrected to 3 without new Git revision; workload convergence observed |
+| CF-008.4d | Experiment documentation | Prepared; PR missing/unmerged; restore document and merge roadmap update |
+| CF-008.5 | Automated cross-repository image promotion | Next; authentication and authorization design first |
+| CF-008.6 | Integrated delivery verification | Planned; prove source-to-GitOps PR-to-Argo rollout path before CF-009 rollback |
+
+Companion evidence: `docs/training/CF-008-gitops-reconciliation.md` (prepared, merge pending). December 28 final observer run measured approximately 231 ms from observed drift to configuration reconciliation and 1.311 s to workload convergence; same Git revision, three ready endpoints and no extra endpoints. These are observer intervals, not server-side latency benchmarks. Argo operation metadata identified automated initiation; controller events and managedFields provided partial attribution, not authenticated API caller proof. Preserve raw evidence separately. API audit logging, clock alignment and attribution accuracy remain follow-ups.
+
+December 31 recovery verification: original ReplicaSet `cloudforge-api-7955f56588` reports 3 desired/current/ready/available; all seven Argo CD Pods Running and 1/1 Ready, Application Synced and Healthy, Service lists three endpoints on 8080, and HTTPS `/version` returned HTTP 200 with version 0.1.0. Direct post-recovery EndpointSlice conditions and certificate trust were not verified. Existing resource ages support state preservation. No repeat of scaling experiments required.
 
 ### Current architecture
 
 ```text
 GitHub PR → compile/test → container build → smoke checks
     → merge/main validation → GHCR publication
-    → manual declarative Kubernetes deployment (current)
+    → reviewed GitOps manifest change (currently manual)
+    → Argo CD automatic reconciliation → Kubernetes rollout
 
-Grendel → DNS lookup (Technitium) → lab-dev:80
+Grendel → DNS lookup (Technitium) → lab-dev:443 (HTTPS verified with certificate validation bypassed)
     → NGINX Ingress → cloudforge-api-svc → CloudForge API Pods
 ```
 
 The API currently returns CloudForge identity and endpoint discovery at `/`, healthy status at `/health`, and application version `0.1.0` at `/version`. The application version is not yet evidence that the v0.1 platform release is complete.
 
-### Lab baseline (verified December 24)
+### Lab baseline (December 24 baseline, updated December 31)
 
 - Windows 11 Enterprise, Hyper-V, Minikube v1.39.0, Kubernetes v1.37.0, containerd 2.3.4.
 - `lab-dev`: healthy single-node cluster at `172.22.100.10`; dedicated internal `CloudForge-Lab` network `172.22.100.0/24`, host gateway `172.22.100.1`, Windows NAT, Technitium DHCP/DNS. Technitium also serves the LAN at `192.168.50.223`.
-- Namespace `development`; Deployment `cloudforge-api`, two replicas, Service `cloudforge-api-svc` port 80 → container port 8080. Ingress `cloudforge-api-ingress`, class `nginx`, host `cloudforge.lab.test`, prefix `/`, no rewrite. Node port 80 verified; controller also exposed via NodePort 32126 (observed, not a permanent contract).
+- Namespace `development`; Deployment `cloudforge-api`, three replicas, Service `cloudforge-api-svc` port 80 → container port 8080. Ingress `cloudforge-api-ingress`, class `nginx`, host `cloudforge.lab.test`, prefix `/`, no rewrite. Node port 80 verified; controller also exposed via NodePort 32126 (observed, not a permanent contract).
 - Technitium existing `lab.test` zone; static A record `cloudforge` → `172.22.100.10`, TTL 300. DNS configuration is external to Kubernetes; verify documentation is committed.
 - Published image `ghcr.io/johnmccrae/cloudforge-api:sha-25c90cec97560f070ec92685233128cc1aeead8feb0b0334c11bcaacb3f9dea6` deployed successfully. SHA tags are a convention, not immutable digests.
-- Existing experimental workloads: forge-web, forge-blue, forge-green and reap-test. Keep them outside application reconciliation.
-- Separate `minikube` profile has unresolved worker numbering, memory, switch and stale VM/disk issues. Do not repair it as a prerequisite to v0.1. Registry connectivity warning in lab-dev did not prevent successful GHCR pulls. Workstation RAM instability remains a separate concern.
+- Keep experimental workloads outside application reconciliation; previous experimental workloads are not required for the current lab.
+- Both Minikube profiles started successfully after host kernel faults. `lab-dev` uses Calico; its Hyper-V allocation was increased to 4 vCPU and 16 GB RAM (guest-visible sizing not independently reverified). Registry connectivity warnings and workstation instability remain open; do not repair the unrelated profile as a prerequisite to v0.1.
 
 ### Demonstrated lessons and open follow-ups
 
@@ -74,16 +95,16 @@ CF-005 follow-ups: isolate package-write permissions from ordinary validation wh
 | `src/CloudForge.Api/` | Current C# API; future application components |
 | `tests/` | Unit, integration, acceptance and container smoke tests |
 | `.github/workflows/` | CI and publication; future delivery integration |
-| `deploy/kubernetes/` | Operational Deployment, Service and Ingress manifests |
+| `deploy/kubernetes/` | Legacy workload manifests; source cleanup PR outstanding; no longer authoritative |
 | `labs/kubernetes/` | Experimental manifests and learning exercises |
 | `helm/` | Future application packaging and environment values |
-| `gitops/` | Future reconciliation configuration and environment desired state |
+| `gitops/argocd/` | Argo CD bootstrap and separate Application definition (`applications/cloudforge.yaml`) |
 | `monitoring/` | Future metrics, dashboards and alert rules |
 | `terraform/` | Future infrastructure modules and environments |
 | `docs/training/` | Roadmap and companion learning guides |
 | `docs/` | Architecture decisions, runbooks and deployment documentation |
 
-Retain existing directories; do not populate empty scaffolding prematurely. When Helm or GitOps becomes authoritative, avoid multiple independent definitions of the same resource. Review the root README for consistency; it was not supplied for this revision.
+CloudForge-GitOps (`C:\localrepo\CloudForge-GitOps`, SHA-1) owns workload desired state in `applications/cloudforge/base`; CloudForge (SHA-256) owns application source, CI and Argo bootstrap. Retire duplicate workload manifests through a separate reviewed cleanup PR after checking references. Do not remove Argo bootstrap or Application definitions. Retain other existing directories; do not populate empty scaffolding prematurely. When Helm or GitOps becomes authoritative, avoid multiple independent definitions of the same resource. Review the root README for consistency; it was not supplied for this revision.
 
 ## 4. Release roadmap
 
@@ -91,9 +112,13 @@ The release sequence replaces the old calendar-first ordering. Dates remain flex
 
 ### v0.1 — End-to-end application delivery (in progress)
 
-Complete CF-008 and CF-009. CI validates and publishes the exact tested image; CD updates the running application without manual image edits or kubectl apply. Argo CD is the proposed pull-based mechanism, avoiding inbound access to the private lab; a dedicated self-hosted runner is the alternative. Select the mechanism explicitly before implementation.
+Complete CF-008 and CF-009. Argo CD is the selected pull-based delivery mechanism. CI validates and publishes the exact tested image; automation proposes a GitOps image update via PR, human review governs merge, and Argo CD reconciles the approved revision without CI cluster credentials. The current Application uses the default project; narrower source/destination authorization remains a hardening task. Plain YAML remains the workload format; Helm and multi-environment promotion can follow.
 
-If Argo CD is selected: install it in lab-dev, restrict its project/source/destination scope, reconcile only operational manifests, observe sync/health/drift, and design a controlled Git image-update mechanism with least-privilege credentials and protection against recursive workflow triggers. Start with plain YAML; Helm and multi-environment promotion can follow. Rollback should restore desired state in Git, not fight reconciliation. Verify the image exists before promotion; do not expose the private Kubernetes API to the internet.
+**CF-008.5a — Authentication and authorization:** propose a cross-repository identity, minimum permissions, credential storage and lifetime, repository scope and protection against PR governance bypass. Review the design before implementation. No authentication mechanism selected yet.
+
+**CF-008.5 implementation acceptance:** only a successfully tested and published image is eligible; verify registry existence and record source revision and image digest. Create or update a controlled GitOps branch and PR, change only the intended image reference, handle retries and concurrent promotions safely, avoid recursive triggers, and never commit credentials or directly deploy from CI. Validate the PR and require approved merge. Exact implementation subdivisions are to be agreed during review.
+
+**CF-008.6 / CF-009:** demonstrate the integrated delivery path, then failure handling and rollback through Git to a known-good artifact. Verify Argo sync, rollout, ready endpoints and stable hostname response. Keep private Kubernetes API inaccessible from the internet.
 
 **Exit criteria:** A source change passes CI, produces a published artifact, triggers automated deployment, and exposes a verifiably new version at the stable hostname. Demonstrate failure handling and rollback to a known-good artifact, with evidence and reproducible instructions. No manual deployment actions in the normal delivery path.
 
@@ -176,6 +201,8 @@ Capture resource UID and resourceVersion during evaluation. Revalidate before mu
 
 ## 7. Handoff and next action
 
-Resume at CF-008. Confirm the delivery mechanism with John before installing Argo CD or configuring a runner. Use the working lab-dev cluster; do not restart the old fundamentals curriculum or repair the unrelated minikube profile unless it becomes necessary. Give requirements and acceptance criteria first, allow independent implementation, explain unfamiliar concepts on demand and review evidence together. Preserve the original learning objectives while adapting their order to the needs of CloudForge.
+First establish the local CloudForge repository state without discarding work. Restore the companion experiment document and submit the CF-008.4d documentation PR with this roadmap; mark documentation complete only after merge. Keep legacy manifest cleanup separate. Then resume CF-008.5a authentication design. Use the working lab-dev cluster; do not repeat the fundamentals curriculum or scaling experiments. Give requirements and acceptance criteria first, allow independent implementation, explain unfamiliar concepts on demand and review evidence together.
 
-This roadmap supersedes the December 17 calendar-first plan. It retains the original technical scope, including Python/FastAPI, Redis, advanced Terraform, AKS, EKS/GKE, progressive delivery and distributed-system testing. Release boundaries, Argo CD selection and the exact Python component are proposed rather than confirmed. March 2027 is a target, not a deadline.
+Open infrastructure follow-ups: clean Argo CD server-side bootstrap (prior ownership conflicts and transport failures), repeatable recovery/bootstrap, registry connectivity warning, workstation RAM stability, and Minikube sizing/profile mismatch. Keep these separate from normal delivery work unless they block progress.
+
+This roadmap supersedes the December 24 baseline and preserves the original technical scope and release sequence. March 2027 remains aspirational; the exact Python component and future release boundaries remain flexible. Repository state and PR merges are based on reported evidence, not a live repository inspection.
